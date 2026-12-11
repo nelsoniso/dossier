@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=6, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex, nosnippet, notranslate">
+<meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex, nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#08080a">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cinétique">
+<meta name="format-detection" content="telephone=no,address=no,email=no,date=no">
+<title>Cinétique — Nelson Iso</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2308080a'/%3E%3Ctext x='16' y='22' font-family='Helvetica,Arial' font-size='16' fill='%23f4f4f2' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Horizontal, full-screen, page-per-screen scroller -->
+  <div id="scroller" tabindex="0" aria-label="Document — 16 pages"></div>
+
+  <div id="hud-top" class="hud">
+    <span id="brand">Cinétique<em>Nelson Iso</em></span>
+    <button id="btn-fs" class="ibtn" type="button" aria-label="Plein écran" title="Plein écran (F)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </div>
+
+  <div id="hud-bottom" class="hud">
+    <button id="prev" class="nav" type="button" aria-label="Page précédente" title="Page précédente (←)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <span id="counter"><b id="pageno">01</b><i>/</i><span id="pagetotal">16</span></span>
+    <button id="next" class="nav" type="button" aria-label="Page suivante" title="Page suivante (→)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+
+  <div id="bar-wrap" class="hud"><div id="bar"></div></div>
+
+  <div id="hint">Balayez pour tourner les pages</div>
+
+  <div id="loader">
+    <div class="ld-inner">
+      <p class="ld-title">Cinétique</p>
+      <div class="ld-track"><div class="ld-fill" id="loadbar"></div></div>
+      <p class="ld-sub" id="loadpct">Chargement…</p>
+    </div>
+  </div>
+
+</div>
+
+<script src="../../assets/pdfjs/pdf.min.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>
