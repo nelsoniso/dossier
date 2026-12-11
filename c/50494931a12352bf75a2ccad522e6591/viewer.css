@@ -238,6 +238,89 @@ body {
 
 #app.hint-on #hint { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---------------- iOS: add to home screen ----------------
+   Safari on iPhone never hides its own URL bar for a web page;
+   only the home-screen app launches without any browser chrome. */
+
+#a2hs {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 64px);
+  transform: translateX(-50%) translateY(10px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(16, 16, 19, .92);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .45s var(--ease), transform .45s var(--ease);
+}
+
+#a2hs[hidden] { display: none; }
+#a2hs.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+
+#a2hs p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.45;
+  letter-spacing: .02em;
+  text-transform: none;
+  color: rgba(244, 244, 242, .66);
+  white-space: nowrap;
+}
+
+#a2hs b { font-weight: 500; color: rgba(244, 244, 242, .95); }
+
+.a2hs-ico {
+  width: 12px;
+  height: 12px;
+  margin: 0 1px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#a2hs-x {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(244, 244, 242, .55);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+#a2hs-x svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+#a2hs-x:active { background: rgba(244, 244, 242, .14); }
+
+@media (display-mode: standalone) {
+  #a2hs { display: none; }          /* already launched without browser chrome */
+}
+
 /* ---------------- loader ---------------- */
 
 #loader {
@@ -313,25 +396,30 @@ body {
   #bar-wrap { height: 1px; }
 }
 
-/* phones held horizontally: the page gets as much screen as possible */
+/* phones held horizontally: the page fills the screen edge to edge */
 @media (max-height: 520px) {
   :root { --hud-h: 42px; }
   #hud-top {
-    padding-left: 12px;
-    padding-right: 10px;
-    background: none;              /* the artwork is not under the HUD here */
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    /* the artwork now runs under the HUD: keep a light scrim for the wordmark */
+    background: linear-gradient(to bottom, rgba(8, 8, 10, .62), rgba(8, 8, 10, 0));
   }
   #brand { font-size: 9px; letter-spacing: .24em; gap: 2px; }
   #brand em { font-size: 7.5px; letter-spacing: .2em; }
   #hud-bottom {
-    bottom: calc(env(safe-area-inset-bottom) + 5px);
+    bottom: calc(env(safe-area-inset-bottom) + 4px);
     padding: 2px 3px;
     gap: 2px;
+    background: rgba(10, 10, 12, .48);   /* floats over the artwork: stay discreet */
+    border-color: rgba(244, 244, 242, .07);
   }
   .nav { width: 30px; height: 30px; }
   .nav svg { width: 15px; height: 15px; }
   #counter { min-width: 56px; font-size: 10px; padding: 0 4px; }
   #hint { display: none; }          /* no room without covering the artwork */
+  #a2hs { bottom: calc(env(safe-area-inset-bottom) + 48px); }
+  #a2hs p { font-size: 9px; }
 }
 
 /* ---------------- landscape gate (phones) ---------------- */

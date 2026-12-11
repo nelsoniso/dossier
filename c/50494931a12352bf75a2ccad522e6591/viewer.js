@@ -24,6 +24,8 @@
   var elFill   = document.getElementById('loadbar');
   var elPct    = document.getElementById('loadpct');
   var elRotBtn = document.getElementById('rot-btn');
+  var elA2hs   = document.getElementById('a2hs');
+  var elA2hsX  = document.getElementById('a2hs-x');
 
   var doc     = null;
   var states  = [];
@@ -90,6 +92,7 @@
       app.classList.add('hint-on');
       window.setTimeout(function () { app.classList.remove('hint-on'); }, 3800);
     }, 500);
+    window.setTimeout(showA2hs, 1200);
   }
 
   function fail(msg) {
@@ -112,7 +115,9 @@
     var x, top, bot;
 
     if (!land)       { x = 0; top = 0; bot = 34; }
-    else if (short)  { x = 8; top = 8; bot = 40; }
+    /* phone: no frame at all — the page fills the screen and the HUD floats
+       in the black side margins (it fades out after 3 s of inactivity) */
+    else if (short)  { x = 0; top = 0; bot = 0; }
     else             { x = Math.max(28, Math.round(W * 0.03)); top = 26; bot = 54; }
 
     return { x: x, top: top, bot: bot, w: W, h: H };
@@ -290,6 +295,48 @@
     app.classList.remove('idle');
     window.clearTimeout(idleTimer);
     idleTimer = window.setTimeout(function () { app.classList.add('idle'); }, 3000);
+  }
+
+  /* ---------------------- iOS home screen ----------------------- */
+  /* An iPhone can only hide Safari's own toolbar when the page runs as a
+     home-screen app: this toast explains how, once per device. */
+
+  var A2HS_KEY = 'cinetique.a2hs';
+
+  function isIOS() {
+    if (/iP(hone|ad|od)/.test(navigator.userAgent)) return true;
+    /* iPadOS 13+ pretends to be a Mac: look for the touch screen */
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
+
+  function isStandalone() {
+    if (window.navigator.standalone === true) return true;
+    return !!(window.matchMedia &&
+      (window.matchMedia('(display-mode: standalone)').matches ||
+       window.matchMedia('(display-mode: fullscreen)').matches));
+  }
+
+  function hideA2hs() {
+    if (!elA2hs || elA2hs.hidden) return;
+    elA2hs.classList.remove('show');
+    window.setTimeout(function () { elA2hs.hidden = true; }, 460);
+  }
+
+  function showA2hs() {
+    if (!elA2hs || !isIOS() || isStandalone() || !isCoarse()) return;
+    try {
+      if (window.localStorage.getItem(A2HS_KEY)) return;   /* already dismissed */
+      if (window.sessionStorage.getItem(A2HS_KEY)) return; /* already shown this visit */
+      window.sessionStorage.setItem(A2HS_KEY, '1');
+    } catch (e) { return; }                                /* private mode: no toast */
+    elA2hs.hidden = false;
+    window.setTimeout(function () { elA2hs.classList.add('show'); }, 60);
+    window.setTimeout(hideA2hs, 15000);
+  }
+
+  function dismissA2hs() {
+    try { window.localStorage.setItem(A2HS_KEY, '1'); } catch (e) {}
+    hideA2hs();
   }
 
   /* ------------------------- fullscreen ------------------------- */
@@ -476,6 +523,9 @@
     }
     document.addEventListener('fullscreenchange', showHud);
     document.addEventListener('webkitfullscreenchange', showHud);
+    document.addEventListener('fullscreenchange', hideA2hs);
+    document.addEventListener('webkitfullscreenchange', hideA2hs);
+    if (elA2hsX) elA2hsX.addEventListener('click', dismissA2hs);
   }
 
   init();

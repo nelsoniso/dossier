@@ -15,6 +15,7 @@
 <meta name="format-detection" content="telephone=no,address=no,email=no,date=no">
 <title>Cinétique — Nelson Iso</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2308080a'/%3E%3Ctext x='16' y='22' font-family='Helvetica,Arial' font-size='16' fill='%23f4f4f2' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
@@ -44,6 +45,16 @@
   <div id="bar-wrap" class="hud"><div id="bar"></div></div>
 
   <div id="hint">Balayez pour tourner les pages</div>
+
+  <!-- iOS Safari keeps its own toolbar: only a home-screen app is truly full screen -->
+  <div id="a2hs" hidden>
+    <p>Plein écran&nbsp;: <b>Partager</b>
+      <svg class="a2hs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
+      puis <b>Sur l’écran d’accueil</b></p>
+    <button id="a2hs-x" type="button" aria-label="Masquer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+    </button>
+  </div>
 
   <div id="loader">
     <div class="ld-inner">
