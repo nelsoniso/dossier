@@ -8,6 +8,7 @@
   /* --- the PDF (hashed filename, lives outside this folder) --- */
   var PDF_URL     = '../../assets/dd4ca2eb6a840d9b2475372218433de9.pdf';
   var WORKER_SRC  = '../../assets/pdfjs/pdf.worker.min.js';
+  var DOC_TITLE   = 'Cinétique — Nelson Iso';
 
   var MAX_CANVAS     = 4096;  /* hard cap on canvas edge (iOS safety) */
   var MAX_CONCURRENT = 2;     /* simultaneous page renders           */
@@ -24,9 +25,9 @@
   var elFill   = document.getElementById('loadbar');
   var elPct    = document.getElementById('loadpct');
   var elRotBtn = document.getElementById('rot-btn');
-  var elA2hs   = document.getElementById('a2hs');
-  var elA2hsX  = document.getElementById('a2hs-x');
-  var elRotTip = document.getElementById('rot-tip');
+  var elShare  = document.getElementById('btn-share');
+  var elDl     = document.getElementById('btn-dl');
+  var elToast  = document.getElementById('toast');
 
   var doc     = null;
   var states  = [];
@@ -93,7 +94,6 @@
       app.classList.add('hint-on');
       window.setTimeout(function () { app.classList.remove('hint-on'); }, 3800);
     }, 500);
-    window.setTimeout(showA2hs, 1200);
   }
 
   function fail(msg) {
@@ -298,56 +298,57 @@
     idleTimer = window.setTimeout(function () { app.classList.add('idle'); }, 3000);
   }
 
-  /* ---------------------- iOS home screen ----------------------- */
-  /* An iPhone can only hide Safari's own toolbar when the page runs as a
-     home-screen app: this toast explains how, once per device. */
+  /* ---------------------- share / download ---------------------- */
+  /* Two small buttons bottom-right: hand the link to someone else,
+     or keep the PDF on the device (Files ▸ Downloads on iOS). */
 
-  var A2HS_KEY = 'cinetique.a2hs';
+  var toastTimer = null;
 
-  function isIOS() {
-    if (/iP(hone|ad|od)/.test(navigator.userAgent)) return true;
-    /* iPadOS 13+ pretends to be a Mac: look for the touch screen */
-    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  function toast(msg) {
+    if (!elToast) return;
+    elToast.textContent = msg;
+    elToast.classList.add('on');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { elToast.classList.remove('on'); }, 2000);
   }
 
-  function isStandalone() {
-    if (window.navigator.standalone === true) return true;
-    return !!(window.matchMedia &&
-      (window.matchMedia('(display-mode: standalone)').matches ||
-       window.matchMedia('(display-mode: fullscreen)').matches));
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
   }
 
-  function hideA2hs() {
-    if (!elA2hs || elA2hs.hidden) return;
-    elA2hs.classList.remove('show');
-    window.setTimeout(function () { elA2hs.hidden = true; }, 460);
+  function sharePage() {
+    var url = window.location.href.split('#')[0];
+    if (navigator.share) {
+      try {
+        var p = navigator.share({ title: DOC_TITLE, text: DOC_TITLE, url: url });
+        if (p && typeof p.catch === 'function') p.catch(function () {});  /* user cancelled */
+      } catch (e) { /* older Safari: fall through to copy */ }
+      return;
+    }
+    var copied = function () { toast('Lien copié'); };
+    var failed = function () {
+      if (legacyCopy(url)) { copied(); return; }
+      window.prompt('Copiez ce lien :', url);   /* last resort */
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(copied, failed);
+    } else {
+      failed();
+    }
   }
 
-  function showA2hs() {
-    if (!elA2hs || !isIOS() || isStandalone() || !isCoarse()) return;
-    try {
-      if (window.localStorage.getItem(A2HS_KEY)) return;   /* already dismissed */
-      if (window.sessionStorage.getItem(A2HS_KEY)) return; /* already shown this visit */
-      window.sessionStorage.setItem(A2HS_KEY, '1');
-    } catch (e) { return; }                                /* private mode: no toast */
-    elA2hs.hidden = false;
-    window.setTimeout(function () { elA2hs.classList.add('show'); }, 60);
-    window.setTimeout(hideA2hs, 15000);
-  }
-
-  function dismissA2hs() {
-    try { window.localStorage.setItem(A2HS_KEY, '1'); } catch (e) {}
-    hideA2hs();
-  }
-
-  /* the portrait gate is where an iPhone shows up first: explain the only
-     way to get rid of Safari's toolbar right there */
-  function setupA2hsTip() {
-    if (!elRotTip || !isIOS() || isStandalone() || !isCoarse()) return;
-    try {
-      if (window.localStorage.getItem(A2HS_KEY)) return;   /* already dismissed */
-    } catch (e) { return; }                                /* private mode: no tip */
-    elRotTip.hidden = false;
+  function downloadPdf() {
+    /* the anchor's download attribute does the saving: just confirm the tap */
+    toast('Téléchargement du PDF');
   }
 
   /* ------------------------- fullscreen ------------------------- */
@@ -475,8 +476,6 @@
       }
     }
 
-    setupA2hsTip();
-
     var task;
     try {
       task = pdfjsLib.getDocument({
@@ -536,9 +535,8 @@
     }
     document.addEventListener('fullscreenchange', showHud);
     document.addEventListener('webkitfullscreenchange', showHud);
-    document.addEventListener('fullscreenchange', hideA2hs);
-    document.addEventListener('webkitfullscreenchange', hideA2hs);
-    if (elA2hsX) elA2hsX.addEventListener('click', dismissA2hs);
+    if (elShare) elShare.addEventListener('click', sharePage);
+    if (elDl) elDl.addEventListener('click', downloadPdf);
   }
 
   init();

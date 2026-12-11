@@ -42,19 +42,22 @@
     </button>
   </div>
 
+  <!-- bottom right: send the link / keep the file -->
+  <div id="hud-tools" class="hud">
+    <button id="btn-share" class="tb" type="button" aria-label="Partager le lien" title="Partager le lien">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
+    </button>
+    <a id="btn-dl" class="tb" href="../../assets/dd4ca2eb6a840d9b2475372218433de9.pdf"
+       download="Cinetique-Nelson-Iso.pdf" aria-label="Télécharger le PDF" title="Télécharger le PDF">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg>
+    </a>
+  </div>
+
   <div id="bar-wrap" class="hud"><div id="bar"></div></div>
 
   <div id="hint">Balayez pour tourner les pages</div>
 
-  <!-- iOS Safari keeps its own toolbar: only a home-screen app is truly full screen -->
-  <div id="a2hs" hidden>
-    <p>Plein écran&nbsp;: <b>Partager</b>
-      <svg class="a2hs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
-      puis <b>Sur l’écran d’accueil</b></p>
-    <button id="a2hs-x" type="button" aria-label="Masquer">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
-    </button>
-  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
 
   <div id="loader">
     <div class="ld-inner">
@@ -74,10 +77,6 @@
       <p class="rot-title">Tournez votre téléphone</p>
       <p class="rot-sub">Paysage · Landscape</p>
       <button id="rot-btn" type="button" hidden>Plein écran</button>
-      <p class="rot-tip" id="rot-tip" hidden>
-        Astuce iPhone&nbsp;: <b>Partager</b> puis <b>Sur l’écran d’accueil</b>
-        pour lire le document en plein écran, sans barre de Safari.
-      </p>
     </div>
   </div>
 
