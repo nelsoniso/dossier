@@ -62,6 +62,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--pad-top, 26px) var(--pad-x, 28px) var(--pad-bot, 54px);
+  overflow: hidden;                 /* keeps a neighbour's shadow out of view */
   scroll-snap-align: center;
   scroll-snap-stop: always;
   position: relative;
@@ -70,7 +72,7 @@ body {
 .page canvas {
   display: block;
   background: #121214;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  box-shadow: 0 22px 56px rgba(0, 0, 0, .58);
   opacity: 0;
   transition: opacity .5s var(--ease);
   -webkit-user-select: none;
@@ -101,15 +103,25 @@ body {
   pointer-events: none;
 }
 
+/* keep the HUD clear of the notch when the phone lies horizontally */
+@supports (padding: max(0px)) {
+  #hud-top {
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
+  }
+}
+
 #hud-top > * { pointer-events: auto; }
 
 #brand {
   font-size: 11px;
+  line-height: 1.15;
   letter-spacing: .3em;
   color: rgba(244, 244, 242, .82);
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 
 #brand em {
@@ -293,12 +305,106 @@ body {
 
 @media (max-width: 560px) {
   #hud-top { padding-left: 14px; padding-right: 12px; }
-  #brand { font-size: 10px; letter-spacing: .26em; }
-  #brand em { display: none; }
+  #brand { font-size: 10px; letter-spacing: .26em; gap: 3px; }
+  #brand em { font-size: 8px; letter-spacing: .2em; }
   #counter { min-width: 66px; padding: 0 6px; }
   .nav { width: 34px; height: 34px; }
   #hud-bottom { bottom: calc(env(safe-area-inset-bottom) + 8px); }
   #bar-wrap { height: 1px; }
+}
+
+/* phones held horizontally: the page gets as much screen as possible */
+@media (max-height: 520px) {
+  :root { --hud-h: 42px; }
+  #hud-top {
+    padding-left: 12px;
+    padding-right: 10px;
+    background: none;              /* the artwork is not under the HUD here */
+  }
+  #brand { font-size: 9px; letter-spacing: .24em; gap: 2px; }
+  #brand em { font-size: 7.5px; letter-spacing: .2em; }
+  #hud-bottom {
+    bottom: calc(env(safe-area-inset-bottom) + 5px);
+    padding: 2px 3px;
+    gap: 2px;
+  }
+  .nav { width: 30px; height: 30px; }
+  .nav svg { width: 15px; height: 15px; }
+  #counter { min-width: 56px; font-size: 10px; padding: 0 4px; }
+  #hint { display: none; }          /* no room without covering the artwork */
+}
+
+/* ---------------- landscape gate (phones) ---------------- */
+
+#rotate {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  text-align: center;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#app.rotblock #rotate { display: grid; }
+
+.rot-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 0 28px;
+  fill: none;
+  stroke: rgba(244, 244, 242, .78);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-origin: 50% 50%;
+  animation: tip 2.9s var(--ease) infinite;
+}
+
+@keyframes tip {
+  0%, 28%   { transform: rotate(0deg); }
+  58%, 92%  { transform: rotate(-90deg); }
+  100%      { transform: rotate(0deg); }
+}
+
+.rot-title {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: .34em;
+  text-indent: .34em;
+  color: rgba(244, 244, 242, .92);
+}
+
+.rot-sub {
+  margin: 12px 0 0;
+  font-size: 9px;
+  letter-spacing: .26em;
+  color: var(--dim);
+}
+
+#rot-btn {
+  margin: 30px 0 0;
+  padding: 11px 22px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(244, 244, 242, .82);
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: .26em;
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+#rot-btn[hidden] { display: none; }
+#rot-btn:active { background: rgba(244, 244, 242, .12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rot-icon { animation: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

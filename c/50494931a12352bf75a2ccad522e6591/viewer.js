@@ -23,20 +23,54 @@
   var elLoader = document.getElementById('loader');
   var elFill   = document.getElementById('loadbar');
   var elPct    = document.getElementById('loadpct');
+  var elRotBtn = document.getElementById('rot-btn');
 
   var doc     = null;
   var states  = [];
   var queue   = [];
   var total   = 0;
   var current = -1;
-  var dpr     = Math.min(window.devicePixelRatio || 1, 2);
   var gen     = 0;
   var active  = 0;
   var resizeTimer = null;
   var idleTimer   = null;
   var observer    = null;
+  var resizing    = false;
+  var lastSig     = '';
+  var blocked     = false;
+  var mqCoarse    = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
 
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* touch device / phone detection — used for resolution + landscape gate */
+  function isCoarse() {
+    return mqCoarse ? mqCoarse.matches : (navigator.maxTouchPoints > 0);
+  }
+
+  /* phones are only usable horizontally: portrait → blocked */
+  function needLandscape() {
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    if (w >= h) return false;                        /* already horizontal       */
+    return isCoarse() && Math.min(w, h) <= 500;      /* phone-sized touch device */
+  }
+
+  function updateGate() {
+    var need = needLandscape();
+    if (need === blocked) return blocked;
+    blocked = need;
+    app.classList.toggle('rotblock', need);
+    if (!need) showHud();
+    return blocked;
+  }
+
+  /* phones are 3× DPR: render at full density so the artwork stays crisp */
+  function targetDpr() {
+    var raw = window.devicePixelRatio || 1;
+    return Math.min(raw, isCoarse() ? 3 : 2);
+  }
+
+  var dpr = targetDpr();
 
   /* --------------------------- loader --------------------------- */
 
@@ -69,15 +103,33 @@
 
   /* -------------------------- geometry -------------------------- */
 
-  function fitScale(vw, vh) {
+  /* air around the page: keeps the HUD off the artwork */
+  function frameInsets() {
     var W = scroller.clientWidth;
     var H = scroller.clientHeight;
-    var land = W > H;
-    var gx   = land ? Math.max(28, Math.round(W * 0.03)) : 0;
-    var gTop = land ? 26 : 0;
-    var gBot = land ? 54 : 34;
-    var aw = Math.max(1, W - gx * 2);
-    var ah = Math.max(1, H - gTop - gBot);
+    var land  = W > H;
+    var short = H <= 520;                        /* phone held horizontally */
+    var x, top, bot;
+
+    if (!land)       { x = 0; top = 0; bot = 34; }
+    else if (short)  { x = 8; top = 8; bot = 40; }
+    else             { x = Math.max(28, Math.round(W * 0.03)); top = 26; bot = 54; }
+
+    return { x: x, top: top, bot: bot, w: W, h: H };
+  }
+
+  /* the padding is what centres the page inside the HUD-free band */
+  function applyInsets(f) {
+    scroller.style.setProperty('--pad-x', f.x + 'px');
+    scroller.style.setProperty('--pad-top', f.top + 'px');
+    scroller.style.setProperty('--pad-bot', f.bot + 'px');
+  }
+
+  function fitScale(vw, vh) {
+    var f = frameInsets();
+    applyInsets(f);
+    var aw = Math.max(1, f.w - f.x * 2);
+    var ah = Math.max(1, f.h - f.top - f.bot);
     return Math.min(aw / vw, ah / vh);
   }
 
@@ -184,6 +236,7 @@
   }
 
   function onScroll() {
+    if (resizing) return;                    /* geometry is mid-flight */
     var w = scroller.clientWidth || 1;
     var i = Math.round(scroller.scrollLeft / w);
     i = Math.max(0, Math.min(total - 1, i));
@@ -241,6 +294,17 @@
 
   /* ------------------------- fullscreen ------------------------- */
 
+  /* best effort: lock the phone to landscape once we are fullscreen
+     (Android Chrome; iOS has no orientation.lock — the gate handles it) */
+  function tryLockLandscape() {
+    var so = window.screen && window.screen.orientation;
+    if (!so || typeof so.lock !== 'function') return;
+    try {
+      var p = so.lock('landscape');
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) { /* not allowed — ignore */ }
+  }
+
   function toggleFs() {
     var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
     if (fsEl) {
@@ -251,34 +315,49 @@
     var enter = app.requestFullscreen || app.webkitRequestFullscreen;
     if (!enter) return;
     var q = enter.call(app);
-    if (q && q.catch) q.catch(function () {});
+    if (q && typeof q.then === 'function') q.then(tryLockLandscape, function () {});
+    else tryLockLandscape();
   }
 
   /* ---------------------------- resize -------------------------- */
 
+  function sizeSig() {
+    return scroller.clientWidth + 'x' + scroller.clientHeight + '@' + dpr;
+  }
+
   function onResize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = targetDpr();
+    updateGate();
+    resizing = true;
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(function () {
-      var idx = current < 0 ? 0 : current;
-      gen++;
-      for (var i = 0; i < states.length; i++) {
-        var st = states[i];
-        if (st.task && st.task.cancel) { try { st.task.cancel(); } catch (e) {} }
-        st.task = null;
-        st.rendering = false;
-        st.queued = false;
-        st.rendered = false;
-      }
-      queue.length = 0;
-      active = 0;
-      scroller.scrollLeft = idx * scroller.clientWidth;
-      current = -1;
-      setCurrent(idx);
-      requestPage(idx);
-      requestPage(idx + 1);
-      requestPage(idx - 1);
-    }, 180);
+    resizeTimer = window.setTimeout(applyResize, 200);
+  }
+
+  /* re-render every page at the new size — skipped when nothing moved */
+  function applyResize() {
+    resizing = false;
+    var s = sizeSig();
+    if (s === lastSig) return;
+    lastSig = s;
+
+    var idx = current < 0 ? 0 : current;
+    gen++;
+    for (var i = 0; i < states.length; i++) {
+      var st = states[i];
+      if (st.task && st.task.cancel) { try { st.task.cancel(); } catch (e) {} }
+      st.task = null;
+      st.rendering = false;
+      st.queued = false;
+      st.rendered = false;
+    }
+    queue.length = 0;
+    active = 0;
+    scroller.scrollLeft = idx * scroller.clientWidth;
+    current = -1;
+    setCurrent(idx);
+    requestPage(idx);
+    requestPage(idx + 1);
+    requestPage(idx - 1);
   }
 
   /* ----------------------------- build -------------------------- */
@@ -299,6 +378,7 @@
       });
     }
     scroller.appendChild(frag);
+    applyInsets(frameInsets());
 
     if ('IntersectionObserver' in window) {
       observer = new IntersectionObserver(function (entries) {
@@ -320,6 +400,21 @@
 
     if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
       elFs.style.display = 'none';
+    }
+
+    updateGate();
+
+    /* the rotate gate offers a fullscreen button only where it can actually
+       flip the device (Android); iOS users just turn the phone */
+    if (elRotBtn) {
+      var canLock = !!(window.screen && window.screen.orientation &&
+        typeof window.screen.orientation.lock === 'function');
+      if (canLock) {
+        elRotBtn.hidden = false;
+        elRotBtn.addEventListener('click', toggleFs);
+      } else if (elRotBtn.parentNode) {
+        elRotBtn.parentNode.removeChild(elRotBtn);
+      }
     }
 
     var task;
@@ -346,6 +441,7 @@
       doc = pdf;
       total = pdf.numPages;
       build(total);
+      lastSig = sizeSig();
       elTotal.textContent = pad2(total);
       scroller.setAttribute('aria-label', 'Document \u2014 ' + total + ' pages');
       elBar.style.width = (1 / total * 100) + '%';
@@ -369,7 +465,15 @@
     window.addEventListener('mousemove', showHud, { passive: true });
     window.addEventListener('keydown', onKey);
     window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', onResize);
+    /* iOS reports stale dimensions at orientationchange: check again after */
+    window.addEventListener('orientationchange', function () {
+      onResize();
+      window.setTimeout(onResize, 450);
+    });
+    if (window.screen && window.screen.orientation &&
+        window.screen.orientation.addEventListener) {
+      window.screen.orientation.addEventListener('change', onResize);
+    }
     document.addEventListener('fullscreenchange', showHud);
     document.addEventListener('webkitfullscreenchange', showHud);
   }
