@@ -327,24 +327,37 @@
 
   function sharePage() {
     var url = window.location.href.split('#')[0];
-    if (navigator.share) {
-      try {
-        var p = navigator.share({ title: DOC_TITLE, text: DOC_TITLE, url: url });
-        if (p && typeof p.catch === 'function') p.catch(function () {});  /* user cancelled */
-      } catch (e) { /* older Safari: fall through to copy */ }
-      return;
-    }
+
     var copied = function () { toast('Lien copié'); };
     var failed = function () {
       if (legacyCopy(url)) { copied(); return; }
       toast('Partage indisponible');            /* extremely rare: no share, no clipboard */
       if (window.console) window.console.log(url);
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(copied, failed);
-    } else {
-      failed();
+    var fallback = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(copied, failed);
+      } else {
+        failed();
+      }
+    };
+
+    if (navigator.share) {
+      var p = null;
+      try {
+        p = navigator.share({ title: DOC_TITLE, text: DOC_TITLE, url: url });
+      } catch (e) { p = null; }
+      if (p && typeof p.catch === 'function') {
+        p.catch(function (err) {
+          /* AbortError = the user closed the sheet: stay quiet.
+             Anything else (no share target, no activation) → copy the link. */
+          if (err && err.name === 'AbortError') return;
+          fallback();
+        });
+        return;
+      }
     }
+    fallback();
   }
 
   function downloadPdf() {
