@@ -55,6 +55,23 @@ body {
 
 #scroller::-webkit-scrollbar { display: none; }
 
+/* ---------------- pinch zoom: free two-axis panning ----------------
+   The scroller only travels sideways, so while the page is zoomed WebKit
+   hands every drag to it and locks the gesture to that axis: you have to go
+   down, release, then go left. While zoomed we keep only the page on screen
+   in the flow, so no scrollable box is left under the finger and the browser
+   pans the zoomed page freely on both axes in one continuous gesture (with
+   its native inertia). Page turning comes back by itself at 1x. */
+
+#app.zoomed #scroller {
+  overflow: hidden;
+  pointer-events: none;
+  scroll-snap-type: none;
+}
+
+#app.zoomed #scroller > .page { display: none; }
+#app.zoomed #scroller > .page.is-cur { display: flex; }
+
 .page {
   flex: 0 0 100%;
   width: 100%;

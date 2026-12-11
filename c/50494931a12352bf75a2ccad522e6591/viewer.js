@@ -218,7 +218,10 @@
 
   function setCurrent(i) {
     if (i === current) return;
+    var prev = states[current];
+    if (prev) prev.section.classList.remove('is-cur');
     current = i;
+    if (states[i]) states[i].section.classList.add('is-cur');
     elPageNo.textContent = pad2(i + 1);
     elBar.style.width = ((i + 1) / total * 100) + '%';
     elPrev.disabled = i === 0;
@@ -243,6 +246,9 @@
 
   function onScroll() {
     if (resizing) return;                    /* geometry is mid-flight */
+    /* zoomed: the row is parked at scrollLeft 0, the visible page follows
+       `.is-cur` (checked live: the park happens before `isZoomed` flips) */
+    if (isZoomed || (window.visualViewport && window.visualViewport.scale > 1.01)) return;
     var w = scroller.clientWidth || 1;
     var i = Math.round(scroller.scrollLeft / w);
     i = Math.max(0, Math.min(total - 1, i));
@@ -365,6 +371,32 @@
     toast('Téléchargement du PDF');
   }
 
+  /* --------------------- pinch zoom (two axes) ------------------- */
+  /* While the visual viewport is zoomed the scroller must not claim the drag:
+     it only scrolls horizontally, which forces WebKit to lock the gesture to
+     one axis. `#app.zoomed` hands the pan back to the browser instead. */
+
+  var isZoomed = false;
+
+  function syncZoom() {
+    var vv = window.visualViewport;
+    var z = !!vv && vv.scale > 1.01;
+    if (z === isZoomed) return;
+    isZoomed = z;
+    app.classList.toggle('zoomed', z);
+    if (z) showHud();
+    /* the row is parked at 0 while zoomed (it is a single page): put the
+       scroller back on the page actually on screen — which also covers a
+       page turn made with the arrows in the meantime */
+    if (!z && current >= 0) {
+      var left = current * scroller.clientWidth;
+      var smooth = scroller.style.scrollBehavior;
+      scroller.style.scrollBehavior = 'auto';
+      scroller.scrollLeft = left;
+      scroller.style.scrollBehavior = smooth;
+    }
+  }
+
   /* ------------------------- fullscreen ------------------------- */
 
   /* best effort: lock the phone to landscape once we are fullscreen
@@ -400,6 +432,7 @@
 
   function onResize() {
     dpr = targetDpr();
+    syncZoom();
     updateGate();
     resizing = true;
     window.clearTimeout(resizeTimer);
@@ -551,6 +584,13 @@
     document.addEventListener('webkitfullscreenchange', showHud);
     if (elShare) elShare.addEventListener('click', sharePage);
     if (elDl) elDl.addEventListener('click', downloadPdf);
+
+    /* zoom in / out (pinch, double tap, ⌘+ / ⌘-) → hand panning to the browser */
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncZoom);
+      window.visualViewport.addEventListener('scroll', syncZoom);
+    }
+    syncZoom();
   }
 
   init();
