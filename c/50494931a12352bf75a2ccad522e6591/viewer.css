@@ -491,6 +491,22 @@ body {
 #rot-btn[hidden] { display: none; }
 #rot-btn:active { background: rgba(244, 244, 242, .12); }
 
+.rot-tip {
+  max-width: 260px;
+  margin: 34px auto 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(244, 244, 242, .1);
+  border-radius: 12px;
+  font-size: 9px;
+  line-height: 1.75;
+  letter-spacing: .05em;
+  text-transform: none;
+  color: rgba(244, 244, 242, .5);
+}
+
+.rot-tip[hidden] { display: none; }
+.rot-tip b { font-weight: 500; color: rgba(244, 244, 242, .88); }
+
 @media (prefers-reduced-motion: reduce) {
   .rot-icon { animation: none; }
 }

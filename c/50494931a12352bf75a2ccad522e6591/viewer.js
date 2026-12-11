@@ -26,6 +26,7 @@
   var elRotBtn = document.getElementById('rot-btn');
   var elA2hs   = document.getElementById('a2hs');
   var elA2hsX  = document.getElementById('a2hs-x');
+  var elRotTip = document.getElementById('rot-tip');
 
   var doc     = null;
   var states  = [];
@@ -339,6 +340,16 @@
     hideA2hs();
   }
 
+  /* the portrait gate is where an iPhone shows up first: explain the only
+     way to get rid of Safari's toolbar right there */
+  function setupA2hsTip() {
+    if (!elRotTip || !isIOS() || isStandalone() || !isCoarse()) return;
+    try {
+      if (window.localStorage.getItem(A2HS_KEY)) return;   /* already dismissed */
+    } catch (e) { return; }                                /* private mode: no tip */
+    elRotTip.hidden = false;
+  }
+
   /* ------------------------- fullscreen ------------------------- */
 
   /* best effort: lock the phone to landscape once we are fullscreen
@@ -463,6 +474,8 @@
         elRotBtn.parentNode.removeChild(elRotBtn);
       }
     }
+
+    setupA2hsTip();
 
     var task;
     try {
