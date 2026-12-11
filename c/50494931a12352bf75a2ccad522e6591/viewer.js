@@ -337,7 +337,8 @@
     var copied = function () { toast('Lien copié'); };
     var failed = function () {
       if (legacyCopy(url)) { copied(); return; }
-      window.prompt('Copiez ce lien :', url);   /* last resort */
+      toast('Partage indisponible');            /* extremely rare: no share, no clipboard */
+      if (window.console) window.console.log(url);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(copied, failed);
