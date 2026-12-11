@@ -2,87 +2,57 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=6, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, nosnippet, notranslate">
 <meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex, nosnippet">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#08080a">
 <meta name="color-scheme" content="dark">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Cinétique">
 <meta name="format-detection" content="telephone=no,address=no,email=no,date=no">
 <title>Cinétique — Nelson Iso</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2308080a'/%3E%3Ctext x='16' y='22' font-family='Helvetica,Arial' font-size='16' fill='%23f4f4f2' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
-<link rel="stylesheet" href="viewer.css">
+
+<!--
+  The QR code points here, and here only: hand the file straight to the
+  browser's own PDF reader (continuous scroll, pinch zoom, native share and
+  print). Nothing else is loaded — no HUD, no landscape gate, no page turning.
+  `lecteur.html` next door still holds the page-per-screen reader, kept as a
+  fallback in case the native reader is ever not wanted.
+-->
+<meta http-equiv="refresh" content="0; url=../../assets/dd4ca2eb6a840d9b2475372218433de9.pdf">
+<script>location.replace('../../assets/dd4ca2eb6a840d9b2475372218433de9.pdf');</script>
+
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #08080a;
+    color: #f4f4f2;
+    font: 500 11px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body { display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  /* only ever visible if a browser refuses the automatic jump */
+  .fb { opacity: 0; animation: fb-in .01s linear 1.2s forwards; }
+  .fb p { margin: 0 0 14px; color: rgba(244, 244, 242, .5); }
+  .fb a {
+    color: #f4f4f2;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(244, 244, 242, .3);
+    padding-bottom: 3px;
+  }
+  @keyframes fb-in { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .fb { animation: none; opacity: 1; } }
+</style>
 </head>
 <body>
-
-<div id="app">
-
-  <!-- Horizontal, full-screen, page-per-screen scroller -->
-  <div id="scroller" tabindex="0" aria-label="Document — 16 pages"></div>
-
-  <div id="hud-top" class="hud">
-    <span id="brand">Cinétique<em>Nelson Iso</em></span>
-    <button id="btn-fs" class="ibtn" type="button" aria-label="Plein écran" title="Plein écran (F)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-    </button>
+  <div class="fb">
+    <p>Ouverture du document…</p>
+    <a href="../../assets/dd4ca2eb6a840d9b2475372218433de9.pdf">Ouvrir le PDF</a>
   </div>
-
-  <div id="hud-bottom" class="hud">
-    <button id="prev" class="nav" type="button" aria-label="Page précédente" title="Page précédente (←)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-    </button>
-    <span id="counter"><b id="pageno">01</b><i>/</i><span id="pagetotal">16</span></span>
-    <button id="next" class="nav" type="button" aria-label="Page suivante" title="Page suivante (→)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-    </button>
-  </div>
-
-  <!-- bottom right: send the link / keep the file -->
-  <div id="hud-tools" class="hud">
-    <button id="btn-share" class="tb" type="button" aria-label="Partager le lien" title="Partager le lien">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg>
-    </button>
-    <a id="btn-dl" class="tb" href="../../assets/dd4ca2eb6a840d9b2475372218433de9.pdf"
-       download="Cinetique-Nelson-Iso.pdf" aria-label="Télécharger le PDF" title="Télécharger le PDF">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg>
-    </a>
-  </div>
-
-  <div id="bar-wrap" class="hud"><div id="bar"></div></div>
-
-  <div id="hint">Balayez pour tourner les pages</div>
-
-  <div id="toast" role="status" aria-live="polite"></div>
-
-  <div id="loader">
-    <div class="ld-inner">
-      <p class="ld-title">Cinétique</p>
-      <div class="ld-track"><div class="ld-fill" id="loadbar"></div></div>
-      <p class="ld-sub" id="loadpct">Chargement…</p>
-    </div>
-  </div>
-
-  <!-- Phones must be held horizontally: nothing is shown in portrait -->
-  <div id="rotate">
-    <div>
-      <svg class="rot-icon" viewBox="0 0 100 100" aria-hidden="true">
-        <rect x="31" y="11" width="38" height="70" rx="9"/>
-        <line x1="45" y1="75" x2="55" y2="75"/>
-      </svg>
-      <p class="rot-title">Tournez votre téléphone</p>
-      <p class="rot-sub">Paysage · Landscape</p>
-      <button id="rot-btn" type="button" hidden>Plein écran</button>
-    </div>
-  </div>
-
-</div>
-
-<script src="../../assets/pdfjs/pdf.min.js"></script>
-<script src="viewer.js"></script>
 </body>
 </html>
